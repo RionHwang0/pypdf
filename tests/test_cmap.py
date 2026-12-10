@@ -786,7 +786,13 @@ def test_parse_bfchar__invalid_tokens(caplog):
     assert caplog.messages == ["Ignoring final token of odd-length line b'01 0041 02'."]
 
 
-def _make_japanese_cmap_pdf(cmap_name: str, encoding: str) -> bytes:
+def _make_cjk_cmap_pdf(
+    cmap_name: str,
+    encoding: str,
+    text: str = "日本語テスト",
+    ordering: str = "Japan1",
+    base_font: str = "/HeiseiMin-W3",
+) -> bytes:
     """Minimal PDF with a CIDFont using *cmap_name* as /Encoding, no /ToUnicode."""
     writer = PdfWriter()
     page = writer.add_blank_page(width=612, height=792)
@@ -794,10 +800,10 @@ def _make_japanese_cmap_pdf(cmap_name: str, encoding: str) -> bytes:
     cid_font = DictionaryObject({
         NameObject("/Type"): NameObject("/Font"),
         NameObject("/Subtype"): NameObject("/CIDFontType2"),
-        NameObject("/BaseFont"): NameObject("/HeiseiMin-W3"),
+        NameObject("/BaseFont"): NameObject(base_font),
         NameObject("/CIDSystemInfo"): DictionaryObject({
             NameObject("/Registry"): TextStringObject("Adobe"),
-            NameObject("/Ordering"): TextStringObject("Japan1"),
+            NameObject("/Ordering"): TextStringObject(ordering),
             NameObject("/Supplement"): NumberObject(2),
         }),
         NameObject("/DW"): NumberObject(1000)
@@ -807,7 +813,7 @@ def _make_japanese_cmap_pdf(cmap_name: str, encoding: str) -> bytes:
     type0_font = DictionaryObject({
         NameObject("/Type"): NameObject("/Font"),
         NameObject("/Subtype"): NameObject("/Type0"),
-        NameObject("/BaseFont"): NameObject("/HeiseiMin-W3"),
+        NameObject("/BaseFont"): NameObject(base_font),
         NameObject("/Encoding"): NameObject(cmap_name),
         NameObject("/DescendantFonts"): ArrayObject([cid_font_ref])
     })
@@ -821,7 +827,7 @@ def _make_japanese_cmap_pdf(cmap_name: str, encoding: str) -> bytes:
     })
     type1_font_ref = writer._add_object(type1_font)
 
-    char_hex = "日本語テスト".encode(encoding).hex().upper()
+    char_hex = text.encode(encoding).hex().upper()
     content_data = (
         "BT\n/F0 14 Tf\n72 720 Td\n(Hello ASCII) Tj\n"
         f"0 -28 Td\n/F1 14 Tf\n<{char_hex}> Tj\nET\n"
@@ -857,11 +863,43 @@ def _make_japanese_cmap_pdf(cmap_name: str, encoding: str) -> bytes:
 )
 def test_japanese_cmap_encodings(cmap_name: str, python_codec: str, caplog) -> None:
     """Japanese predefined CMaps must be decoded correctly. Resolves #3799."""
-    pdf_bytes = _make_japanese_cmap_pdf(cmap_name, python_codec)
+    pdf_bytes = _make_cjk_cmap_pdf(cmap_name, python_codec)
     reader = PdfReader(BytesIO(pdf_bytes))
     text = reader.pages[0].extract_text()
     assert "日本語テスト" in text, f"Japanese text garbled for {cmap_name}"
     assert "Hello ASCII"  in text, f"ASCII baseline broken for {cmap_name}"
+    assert "Advanced encoding" not in caplog.text
+
+
+@pytest.mark.parametrize(
+    ("cmap_name", "python_codec", "text"),
+    [
+        ("/KSC-EUC-H", "euc_kr", "한국어 테스트"),
+        ("/KSC-EUC-V", "euc_kr", "한국어 테스트"),
+        ("/KSCms-UHC-H", "cp949", "한국어 테스트 똠방각하"),
+        ("/KSCms-UHC-V", "cp949", "한국어 테스트 똠방각하"),
+        ("/KSCms-UHC-HW-H", "cp949", "한국어 테스트 똠방각하"),
+        ("/KSCms-UHC-HW-V", "cp949", "한국어 테스트 똠방각하"),
+        ("/KSCpc-EUC-H", "euc_kr", "한국어 테스트"),
+        ("/KSC-Johab-H", "johab", "한국어 테스트 똠방각하"),
+        ("/KSC-Johab-V", "johab", "한국어 테스트 똠방각하"),
+        ("/UniKS-UTF16-H", "utf-16-be", "한국어 테스트 똠방각하"),
+        ("/UniKS-UTF16-V", "utf-16-be", "한국어 테스트 똠방각하"),
+    ],
+    ids=[
+        "KSC-EUC-H", "KSC-EUC-V", "KSCms-UHC-H", "KSCms-UHC-V", "KSCms-UHC-HW-H",
+        "KSCms-UHC-HW-V", "KSCpc-EUC-H", "KSC-Johab-H", "KSC-Johab-V", "UniKS-UTF16-H", "UniKS-UTF16-V",
+    ],
+)
+def test_korean_cmap_encodings(cmap_name: str, python_codec: str, text: str, caplog) -> None:
+    """Korean predefined CMaps (Adobe-Korea1) must be decoded correctly."""
+    pdf_bytes = _make_cjk_cmap_pdf(
+        cmap_name, python_codec, text=text, ordering="Korea1", base_font="/HYSMyeongJo-Medium"
+    )
+    reader = PdfReader(BytesIO(pdf_bytes))
+    extracted = reader.pages[0].extract_text()
+    assert text in extracted, f"Korean text garbled for {cmap_name}"
+    assert "Hello ASCII" in extracted, f"ASCII baseline broken for {cmap_name}"
     assert "Advanced encoding" not in caplog.text
 
 

@@ -46,6 +46,18 @@ _predefined_cmap: dict[str, str] = {
     "/90ms-RKSJ-V": "cp932",  # Shift-JIS (JIS X 0208-1990), vertical
     "/UniJIS-UTF16-H": "utf-16-be",  # Unicode UTF-16BE -> JIS, horizontal
     "/UniJIS-UTF16-V": "utf-16-be",  # Unicode UTF-16BE -> JIS, vertical
+    # Korean CMaps (Adobe-Korea1, PDF Reference 1.7, Table 5.16)
+    "/KSC-EUC-H": "euc_kr",  # EUC-KR (KS X 1001:1992), horizontal
+    "/KSC-EUC-V": "euc_kr",  # EUC-KR (KS X 1001:1992), vertical
+    "/KSCms-UHC-H": "cp949",  # Unified Hangul Code (Windows), horizontal
+    "/KSCms-UHC-V": "cp949",  # Unified Hangul Code (Windows), vertical
+    "/KSCms-UHC-HW-H": "cp949",  # same as KSCms-UHC-H, half-width ASCII
+    "/KSCms-UHC-HW-V": "cp949",  # same as KSCms-UHC-V, half-width ASCII
+    "/KSCpc-EUC-H": "euc_kr",  # Mac OS KS X 1001:1992, horizontal
+    "/KSC-Johab-H": "johab",  # Johab (KS C 5601-1992 annex 3), horizontal
+    "/KSC-Johab-V": "johab",  # Johab (KS C 5601-1992 annex 3), vertical
+    "/UniKS-UTF16-H": "utf-16-be",  # Unicode UTF-16BE -> Korea1, horizontal
+    "/UniKS-UTF16-V": "utf-16-be",  # Unicode UTF-16BE -> Korea1, vertical
     # UCS2 in code
 }
 
